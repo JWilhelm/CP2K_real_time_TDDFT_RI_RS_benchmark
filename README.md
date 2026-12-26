@@ -31,11 +31,11 @@ The exchange energy of the real and of the imaginary part of the density matrix 
 
 Ground state:
 
-| | Exchange energy (Ha) |
-|---|---|
-| PySCF | -5.1549 |
-| RI-RS, default RI basis and grid | -5.1524 |
-| RI-RS, `RI_AO_RATIO 6`, `RS_AO_RATIO 25` | -5.1539 |
+| | Exchange energy (Ha) | Total energy (Ha) |
+|---|---|---|
+| PySCF | -5.1549 | -27.9733 |
+| RI-RS, default RI basis and grid | -5.1524 | -27.9679 |
+| RI-RS, `RI_AO_RATIO 6`, `RS_AO_RATIO 25` | -5.1539 | -27.9706 |
 
 After a strong pulse along x (atoms displaced from their lattice sites, because the pulse has no effect in the symmetric cell with this basis set): `pyscf_LiH8_real_time.py` reads the complex orbitals of CP2K (`rt-RESTART.rtpwfn`) and computes the energies of the same density matrix. RI-RS with `RI_AO_RATIO 6`, `RS_AO_RATIO 25`:
 
