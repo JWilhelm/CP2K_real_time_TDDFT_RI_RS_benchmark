@@ -1,0 +1,139 @@
+"""Real-time TDDFT of p-nitroaniline after a weak delta pulse along the axis of the molecule: PBE0 and HSE06, with and without ADMM,
+four-centre and RI-RS exchange. Usage: make_inputs.py <folder> <steps>"""
+import os, sys
+GEOMETRY = """C 0.000 0.000 0.000
+C 0.000 1.212 -0.700
+C 0.000 1.212 -2.100
+C 0.000 0.000 -2.800
+C 0.000 -1.212 -2.100
+C 0.000 -1.212 -0.700
+H 0.000 2.155 -0.156
+H 0.000 2.155 -2.644
+H 0.000 -2.155 -2.644
+H 0.000 -2.155 -0.156
+N 0.000 0.000 1.460
+O 0.000 1.085 2.030
+O 0.000 -1.085 2.030
+N 0.000 0.000 -4.170
+H 0.000 0.865 -4.680
+H 0.000 -0.865 -4.680"""
+FUNCTIONALS = {
+    "PBE0": ("&PBE\nSCALE_X 0.75\nSCALE_C 1.0\n&END PBE", "POTENTIAL_TYPE COULOMB"),
+    "HSE06": ("&PBE\nSCALE_X 0.0\nSCALE_C 1.0\n&END PBE\n&XWPBE\nSCALE_X -0.25\nSCALE_X0 1.0\nOMEGA 0.11\n&END XWPBE", "POTENTIAL_TYPE SHORTRANGE\nOMEGA 0.11")}
+EXCHANGE = {
+    "four_centre": "&SCREENING\nEPS_SCHWARZ 1.0E-10\n&END SCREENING\n&MEMORY\nMAX_MEMORY 6000\n&END MEMORY",
+    "ri_rs": "&RI_RS\n&AUTO_RI\n&END AUTO_RI\n&END RI_RS",
+    "ri_rs_large": "&RI_RS\nEPS_FILTER 1.0E-12\nCUTOFF_RADIUS_RI 5.0\n&AUTO_RI\nRI_AO_RATIO 5\n&END AUTO_RI\n&END RI_RS"}
+ADMM = "&AUXILIARY_DENSITY_MATRIX_METHOD\nADMM_TYPE ADMM2\nEXCH_CORRECTION_FUNC PBEX\n&END AUXILIARY_DENSITY_MATRIX_METHOD\n"
+VALENCE = {"C": 4, "H": 1, "N": 5, "O": 6}
+
+def cp2k_input(functional, admm, exchange, steps):
+    semilocal, interaction = FUNCTIONALS[functional]
+    kinds = "".join(f"&KIND {e}\nBASIS_SET ORB TZV2P-MOLOPT-PBE0-GTH-q{q}\nBASIS_SET AUX_FIT admm-tzp-q{q}\nPOTENTIAL GTH-PBE0-q{q}\n&END KIND\n" for e, q in VALENCE.items())
+    text = f"""&GLOBAL
+PROJECT rt
+RUN_TYPE RT_PROPAGATION
+PRINT_LEVEL MEDIUM
+&END GLOBAL
+&MOTION
+&MD
+ENSEMBLE NVE
+STEPS {steps}
+TIMESTEP [fs] 0.01
+TEMPERATURE 0.0
+&END MD
+&END MOTION
+&FORCE_EVAL
+METHOD QS
+&DFT
+BASIS_SET_FILE_NAME BASIS_MOLOPT_UZH
+BASIS_SET_FILE_NAME BASIS_ADMM_UZH
+POTENTIAL_FILE_NAME POTENTIAL_UZH
+{ADMM if admm else ""}&MGRID
+CUTOFF 300
+REL_CUTOFF 50
+&END MGRID
+&QS
+EPS_DEFAULT 1.0E-12
+MIN_PAIR_LIST_RADIUS -1
+&END QS
+&POISSON
+PERIODIC NONE
+PSOLVER WAVELET
+&END POISSON
+&SCF
+EPS_SCF 1.0E-7
+MAX_SCF 30
+&OT
+PRECONDITIONER FULL_ALL
+MINIMIZER CG
+&END OT
+&OUTER_SCF
+EPS_SCF 1.0E-7
+MAX_SCF 20
+&END OUTER_SCF
+&PRINT
+&RESTART OFF
+&END RESTART
+&END PRINT
+&END SCF
+&XC
+&XC_FUNCTIONAL
+{semilocal}
+&END XC_FUNCTIONAL
+&HF
+FRACTION 0.25
+&INTERACTION_POTENTIAL
+{interaction}
+&END INTERACTION_POTENTIAL
+{EXCHANGE[exchange]}
+&END HF
+&END XC
+&PRINT
+&MOMENTS
+PERIODIC F
+REFERENCE COM
+FILENAME =dipole.dat
+COMMON_ITERATION_LEVELS 5
+&END MOMENTS
+&END PRINT
+&REAL_TIME_PROPAGATION
+APPLY_DELTA_PULSE
+DELTA_PULSE_DIRECTION 0 0 1
+DELTA_PULSE_SCALE 1.0E-3
+PERIODIC F
+INITIAL_WFN SCF_WFN
+MAT_EXP ARNOLDI
+PROPAGATOR ETRS
+EPS_ITER 1.0E-6
+MAX_ITER 30
+&END REAL_TIME_PROPAGATION
+&END DFT
+&SUBSYS
+&CELL
+ABC 15 15 15
+PERIODIC NONE
+&END CELL
+&COORD
+{GEOMETRY}
+&END COORD
+&TOPOLOGY
+&CENTER_COORDINATES
+&END CENTER_COORDINATES
+&END TOPOLOGY
+{kinds}&END SUBSYS
+&END FORCE_EVAL
+"""
+    level, lines = 0, []
+    for line in text.splitlines():
+        level -= line.startswith("&END")
+        lines.append("  "*level + line)
+        level += line.startswith("&") and not line.startswith("&END")
+    return "\n".join(lines) + "\n"
+
+for functional in FUNCTIONALS:
+    for admm in (False, True):
+        for exchange in EXCHANGE:
+            folder = f"{sys.argv[1]}/{functional}_{'ADMM' if admm else 'no_ADMM'}_{exchange}"
+            os.makedirs(folder, exist_ok=True)
+            open(f"{folder}/run.inp", "w").write(cp2k_input(functional, admm, exchange, sys.argv[2]))
