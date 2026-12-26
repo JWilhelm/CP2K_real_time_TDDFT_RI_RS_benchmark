@@ -25,6 +25,29 @@ Root mean square difference between RI-RS and four-centre exchange over all step
 | HSE06 | with | 0.52 | 4.049 | 4.049 |
 | HSE06 | without | 0.41 | 4.047 | 4.047 |
 
+## Periodic cell
+
+The exchange energy of the real and of the imaginary part of the density matrix is compared with PySCF, which computes the exchange on a plane-wave grid without RI. Crystal: LiH, cubic cell with 8 atoms, Γ point, minimal basis set SZV-MOLOPT-SR-GTH, only short-range Hartree-Fock exchange (erfc(ωr)/r, ω = 0.5 bohr⁻¹, factor 1) and no density functional. The minimal basis set and the short range make the reference calculation possible; they are not meant for production.
+
+Ground state:
+
+| | Exchange energy (Ha) |
+|---|---|
+| PySCF | -5.1549 |
+| RI-RS, default RI basis and grid | -5.1524 |
+| RI-RS, `RI_AO_RATIO 6`, `RS_AO_RATIO 25` | -5.1539 |
+
+After a strong pulse along x (atoms displaced from their lattice sites, because the pulse has no effect in the symmetric cell with this basis set): `pyscf_LiH8_real_time.py` reads the complex orbitals of CP2K (`rt-RESTART.rtpwfn`) and computes the energies of the same density matrix. RI-RS with `RI_AO_RATIO 6`, `RS_AO_RATIO 25`:
+
+| Time step | Exchange energy of the imaginary part, PySCF (mHa) | Total energy, PySCF (Ha) | Total energy, CP2K (Ha) | Difference (mHa) |
+|---|---|---|---|---|
+| 1 | -9.9 | -27.4012 | -27.3979 | 3.3 |
+| 5 | -0.2 | -27.4001 | -27.3971 | 3.0 |
+
+The difference is the RI-RS error of the exchange energy and hardly changes, although the contribution of the imaginary part changes by 9.7 mHa.
+
+Energy conservation: cubic BN (8 atoms, Γ point, HSE06, DZVP-MOLOPT-SR-GTH), 100 steps of 0.01 fs after the pulse: the total energy varies by 0.0020 mHa.
+
 ## Time and memory
 
 One node with 128 cores of the cluster Noctua 2; four calculations at the same time, each with 8 MPI ranks x 4 threads (32 cores). Memory: largest MPI rank x 8 ranks.
@@ -40,9 +63,10 @@ One node with 128 cores of the cluster Noctua 2; four calculations at the same t
 | PBE0_no_ADMM_four_centre | 800 | 5.5 | 13.5 | 0 |
 | PBE0_no_ADMM_ri_rs | 800 | 4.2 | 5.3 | 0 |
 
-Commit of the current CP2K master below the pull request: c9a0c4545c of 26 December 2026.
+Commit of the current CP2K master below the pull request: c9a0c4545c (p-nitroaniline) and f2ad9d0523 (periodic cell) of 26 December 2026.
 
 ## Files
 
 - `runs/<functional>_<ADMM or no_ADMM>_<four_centre or ri_rs>/`: input `run.inp`, output `run.out.gz`, dipole moment `dipole.dat`
+- `periodic/`: LiH and BN, inputs, outputs, orbitals and the PySCF scripts
 - `make_inputs.py`: writes the inputs; `plot_absorption_spectra.py`: figure; `error_of_the_dipole_moment.py`, `collect_times_and_memory.py`: tables

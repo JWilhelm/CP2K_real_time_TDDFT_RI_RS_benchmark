@@ -1,0 +1,112 @@
+#INFO: **** input file is <path> ****
+"""LiH, 8 atoms, Gamma point: short-range Hartree-Fock (erfc(0.5 r)/r) with PySCF. Exchange on a plane-wave grid (FFTDF), no RI."""
+import sys, numpy as np
+from pyscf.pbc import gto, dft
+mesh = int(sys.argv[1])
+li = [[0,[7.133127574876,0.277443782336],[1.999997046722,0.418209986449],[0.612030939985,0.305912589369],[0.084366737836,0.210640845338],[0.032613166298,0.112523830865]],
+      [0,[7.133127574876,0.081564852833],[1.999997046722,0.163120764751],[0.612030939985,0.178229873051],[0.084366737836,-0.467205177084],[0.032613166298,-0.297593804585]]]
+h = [[0,[10.068468228533,-0.0339174449],[2.680222868089,-0.1222022121],[0.791501539122,-0.4438188612],[0.239116150487,-0.4531821866],[0.082193184441,-0.1316128615]]]
+a = 4.084
+atoms = [("Li" if (i+j+k)%2 == 0 else "H", (i*a/2, j*a/2, k*a/2)) for i in range(2) for j in range(2) for k in range(2)]
+cell = gto.M(a=np.eye(3)*a, atom=atoms, basis={"Li": li, "H": h}, pseudo="gth-pbe", mesh=[mesh]*3, precision=1e-10, verbose=4)
+mf = dft.RKS(cell); mf.xc = "SR_HF(0.5)"; mf.conv_tol = 1e-9; mf.kernel()
+dm = mf.make_rdm1(); k = mf.get_k(cell, dm, omega=-0.5)
+print("RESULT mesh", mesh, "total", mf.e_tot, "exchange", -0.25*np.einsum("ij,ji", k, dm))
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='<node> release='5.14.0-687.66.1.el9_8.x86_64', version='#1 SMP PREEMPT_DYNAMIC Thu Nov 5 17:03:23 UTC 2026', machine='x86_64')  Threads 8
+Python 3.11.5 (main, Mar 20 2024, 13:34:21) [GCC 13.2.0]
+numpy 2.4.6  scipy 1.17.1  h5py 3.16.0
+Date: Sun Dec 27 00:34:59 2026
+PySCF version 2.15.1
+PySCF path  <path>
+
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 8
+[INPUT] num. electrons = 16
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 Li     0.000000000000   0.000000000000   0.000000000000 AA    0.000000000000   0.000000000000   0.000000000000 Bohr   0.0
+[INPUT]  2 H      0.000000000000   0.000000000000   2.042000000000 AA    0.000000000000   0.000000000000   3.858820746362 Bohr   0.0
+[INPUT]  3 H      0.000000000000   2.042000000000   0.000000000000 AA    0.000000000000   3.858820746362   0.000000000000 Bohr   0.0
+[INPUT]  4 Li     0.000000000000   2.042000000000   2.042000000000 AA    0.000000000000   3.858820746362   3.858820746362 Bohr   0.0
+[INPUT]  5 H      2.042000000000   0.000000000000   0.000000000000 AA    3.858820746362   0.000000000000   0.000000000000 Bohr   0.0
+[INPUT]  6 Li     2.042000000000   0.000000000000   2.042000000000 AA    3.858820746362   0.000000000000   3.858820746362 Bohr   0.0
+[INPUT]  7 Li     2.042000000000   2.042000000000   0.000000000000 AA    3.858820746362   3.858820746362   0.000000000000 Bohr   0.0
+[INPUT]  8 H      2.042000000000   2.042000000000   2.042000000000 AA    3.858820746362   3.858820746362   3.858820746362 Bohr   0.0
+
+nuclear repulsion = -13.5759138590757
+number of shells = 12
+number of NR pGTOs = 60
+number of NR cGTOs = 12
+basis = {'Li': [[0, [7.133127574876, 0.277443782336], [1.999997046722, 0.418209986449], [0.612030939985, 0.305912589369], [0.084366737836, 0.210640845338], [0.032613166298, 0.112523830865]], [0, [7.133127574876, 0.081564852833], [1.999997046722, 0.163120764751], [0.612030939985, 0.178229873051], [0.084366737836, -0.467205177084], [0.032613166298, -0.297593804585]]], 'H': [[0, [10.068468228533, -0.0339174449], [2.680222868089, -0.1222022121], [0.791501539122, -0.4438188612], [0.239116150487, -0.4531821866], [0.082193184441, -0.1316128615]]]}
+ecp = {}
+CPU time:         3.14
+lattice vectors  a1 [7.717641493, 0.000000000, 0.000000000]
+                 a2 [0.000000000, 7.717641493, 0.000000000]
+                 a3 [0.000000000, 0.000000000, 7.717641493]
+dimension = 3
+low_dim_ft_type = None
+Cell volume = 459.678
+rcut = 39.856496271538425 (nimgs = [6 6 6])
+precision = 1e-10
+pseudo = gth-pbe
+mesh = [60, 60, 60] (216000 PWs)
+    = ke_cutoff [278.71255719 278.71255719 278.71255719]
+
+
+******** <class 'pyscf.pbc.dft.rks.RKS'> ********
+method = RKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /tmp/tmpo0vjjwey
+max_memory 4000 MB (current use 92 MB)
+******** PBC SCF flags ********
+kpt = [0. 0. 0.]
+Exchange divergence treatment (exxdiv) = ewald
+    madelung (= occupied orbital energy shift) = 0.3676378958721602
+    Total energy shift due to Ewald probe charge = -1/2 * Nelec*madelung = -2.94110316698
+DF object = <pyscf.pbc.df.fft.FFTDF object at 0x7f22d27ccd10>
+XC functionals = SR_HF(0.5)
+small_rho_cutoff = 0
+Uniform grid, mesh = [60, 60, 60]
+Set gradient conv threshold to 3.16228e-05
+Initial guess from minao.
+nelec by numeric integration = 0
+Create RSH-DF object <pyscf.pbc.df.fft.FFTDF object at 0x7f22c9207d90> for omega=-0.5
+init E= -23.7719931337959
+  HOMO = 0.277022183877618  LUMO = 0.949480007270204  gap/eV = 18.29851
+nelec by numeric integration = 0
+cycle= 1 E= -27.9664501824197  delta_E= -4.19  |g|= 0.185  |ddm|= 9.67
+  HOMO = 0.291173974710175  LUMO = 0.99032344813712  gap/eV = 19.02483
+nelec by numeric integration = 0
+cycle= 2 E= -27.9732516562546  delta_E= -0.0068  |g|= 0.00864  |ddm|= 0.543
+  HOMO = 0.293681643479836  LUMO = 0.9940652694002  gap/eV = 19.05841
+nelec by numeric integration = 0
+cycle= 3 E= -27.9732869149094  delta_E= -3.53e-05  |g|= 0.00212  |ddm|= 0.142
+  HOMO = 0.29319405083694  LUMO = 0.993313196699499  gap/eV = 19.05121
+nelec by numeric integration = 0
+cycle= 4 E= -27.973289171743  delta_E= -2.26e-06  |g|= 4.39e-07  |ddm|= 0.028
+  HOMO = 0.293194119557612  LUMO = 0.993313318900635  gap/eV = 19.05121
+nelec by numeric integration = 0
+cycle= 5 E= -27.9732891717431  delta_E= -8.53e-14  |g|= 4.27e-10  |ddm|= 5.29e-06
+  HOMO = 0.293194119529951  LUMO = 0.993313318745338  gap/eV = 19.05121
+nelec by numeric integration = 0
+Extra cycle  E= -27.9732891717431  delta_E= -7.11e-15  |g|= 8.32e-11  |ddm|= 5.52e-09
+converged SCF energy = -27.9732891717431
+RESULT mesh 60 total -27.97328917174314 exchange -5.154934498173585
