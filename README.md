@@ -44,7 +44,7 @@ After a strong pulse along x (atoms displaced from their lattice sites, because 
 | 1 | -9.9 | -27.4012 | -27.3979 | 3.3 |
 | 5 | -0.2 | -27.4001 | -27.3971 | 3.0 |
 
-The difference is the RI-RS error of the exchange energy and hardly changes, although the contribution of the imaginary part changes by 9.7 mHa.
+CP2K does not print the exchange energy of the imaginary part separately, so the total energies are compared. The difference is nearly the same as in the ground state and hardly changes, although the contribution of the imaginary part changes by 9.7 mHa.
 
 Energy conservation: cubic BN (8 atoms, Γ point, HSE06, DZVP-MOLOPT-SR-GTH), 100 steps of 0.01 fs after the pulse: the total energy varies by 0.0020 mHa.
 
@@ -52,7 +52,7 @@ Energy conservation: cubic BN (8 atoms, Γ point, HSE06, DZVP-MOLOPT-SR-GTH), 10
 
 One node with 128 cores of the cluster Noctua 2; four calculations at the same time, each with 8 MPI ranks x 4 threads (32 cores). Memory: largest MPI rank x 8 ranks.
 
-| Run | Steps | Time per step (s) | Memory (GB) | Warnings of the propagation |
+| Run | Steps | Time per step (s) | Memory (GiB) | Warnings of the propagation |
 |---|---|---|---|---|
 | HSE06_ADMM_four_centre | 800 | 4.8 | 7.9 | 0 |
 | HSE06_ADMM_ri_rs | 800 | 5.4 | 5.7 | 0 |
